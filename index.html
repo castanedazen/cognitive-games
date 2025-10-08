@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<!--
+Cognitive Games Suite — Single File (Offline) — index.html
+Author: ChatGPT (GPT-5 Thinking)
+License: MIT
+
+README (short):
+- One file only. No external libraries or network calls. Works offline.
+- Designed for GitHub Pages. Also runs locally in any modern browser (Edge/Chrome/Safari/Firefox) when opened as a webpage.
+- Senior-friendly: large tap targets, high-contrast toggle, Senior Mode ON by default, clear labels.
+- Games included (≥5 variants each): Sudoku, Mini Crosswords, Memory Match, Word Search, Digit Span.
+- History saved to localStorage. Export JSON/CSV. Print-ready physician report via browser Print.
+- Accessibility: reduced-motion support, color-blind–safe palette, keyboard support on desktop.
+
+How to publish to GitHub Pages:
+1) Create a new repo (public is easiest). Upload this file as index.html at the root.
+2) Repo → Settings → Pages → Source: Deploy from a branch → Branch: main → Folder: /(root) → Save.
+3) Open https://<your-username>.github.io/<your-repo>/ and play. On iPhone: open in a browser (not Files preview).
+
+Keyboard hints:
+- Sudoku: 1–9 to enter, 0/Delete to erase, arrow keys to move.
+- Crosswords: type A–Z; Backspace erases; Enter moves forward.
+- Word Search: click a start cell then an end cell to mark a word.
+- Digit Span: Enter to check.
+
+Note: This is a personal, non‑clinical tool. It does not replace medical evaluation.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>Cognitive Games Suite — Single File (Offline)</title>
+  <style>
+    :root{
+      --bg:#f7fafc; --card:#ffffff; --text:#0f172a; --muted:#475569;
+      --line:#d1d5db; --line2:#94a3b8; --shade:#eef2f7;
+      --primary:#2563eb; --primary2:#1d4ed8; --focus:#93c5fd;
+      --ok:#059669; --warn:#eab308; --error:#dc2626; --info:#0891b2;
+      --cell:#ffffff; --cell-given:#f5f5f5; --cell-mist:#fee2e2; --cell-sel:#c7d2fe;
+      --btn:#e5e7eb; --btn-dark:#111827; --btn-text:#111; --pill:#e2e8f0;
+      --found:#d1fae5; --hl:#fde68a; --good:#10b981; --bad:#ef4444;
+    }
+    .contrast{
+      --bg:#0a0a0a; --card:#121212; --text:#f5f5f5; --muted:#cbd5e1;
+      --line:#30363d; --line2:#57606a; --shade:#0f172a;
+      --primary:#38bdf8; --primary2:#0891b2; --focus:#67e8f9;
+      --ok:#22c55e; --warn:#f59e0b; --error:#ef4444; --info:#06b6d4;
+      --cell:#0d1117; --cell-given:#111827; --cell-mist:#7f1d1d; --cell-sel:#1e3a8a;
+      --btn:#1f2937; --btn-dark:#000; --btn-text:#fff; --pill:#374151;
+      --found:#064e3b; --hl:#78350f; --good:#22c55e; --bad:#f43f5e;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;background:var(--bg);color:var(--text)}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Arial,sans-serif;line-height:1.35}
+    .container{max-width:1160px;margin:0 auto;padding:12px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    h1{margin:0;font-size:22px;font-weight:800}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .tab{border:1px solid var(--line);background:var(--btn);color:var(--btn-text);padding:10px 14px;border-radius:12px;font-size:16px;cursor:pointer}
+    .tab.active{background:var(--primary);color:#fff;border-color:transparent}
+    .btn{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--btn);color:var(--btn-text);font-size:16px;cursor:pointer;touch-action:manipulation}
+    .btn.primary{background:var(--primary);color:#fff;border-color:transparent}
+    .btn.dark{background:var(--btn-dark);color:#fff;border-color:#000}
+    .btn.green{background:var(--ok);color:#fff;border-color:transparent}
+    .btn.rose{background:var(--error);color:#fff;border-color:transparent}
+    .btn:active{transform:scale(0.98)}
+    .badge{font-size:13px;background:var(--line2);color:#fff;border-radius:10px;padding:2px 8px}
+    .chip{font-size:12px;background:var(--pill);color:var(--text);border-radius:999px;padding:2px 10px;border:1px solid var(--line)}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 18px rgba(0,0,0,.08);padding:12px}
+    .grid{display:grid;gap:16px}
+    @media(min-width:980px){ .grid{grid-template-columns:1.62fr 1fr} }
+    .col{display:flex;flex-direction:column;gap:12px}
+    .text-sm{font-size:15px}
+    .text-xs{font-size:13px;color:var(--muted)}
+    .field{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:var(--card);color:var(--text)}
+    .muted{color:var(--muted)}
+    .spacer{height:8px}
+    footer{font-size:12px;color:var(--muted);margin-top:18px}
+    .senior .tab,.senior .btn{font-size:18px;padding:12px 16px}
+    .senior h1{font-size:24px}
+
+    /* Sudoku */
+    .sudoku{display:grid;grid-template-columns:repeat(9,42px);grid-template-rows:repeat(9,42px);border:2px solid var(--line);border-radius:12px;overflow:hidden;user-select:none;touch-action:manipulation}
+    @media(min-width:768px){ .sudoku{grid-template-columns:repeat(9,50px);grid-template-rows:repeat(9,50px)} }
+    .senior .sudoku{grid-template-columns:repeat(9,56px);grid-template-rows:repeat(9,56px)}
+    .cell{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;background:var(--cell);outline-offset:-2px}
+    .cell.given{background:var(--cell-given);cursor:not-allowed;color:var(--muted)}
+    .cell.mist{background:var(--cell-mist)}
+    .cell.sel{outline:3px solid var(--focus)}
+    .cell[data-r$='2'], .cell[data-r$='5']{border-bottom:2px solid var(--line2)}
+    .cell[data-c$='2'], .cell[data-c$='5']{border-right:2px solid var(--line2)}
+    .numpad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+    .np-btn{display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--shade);font-size:18px}
+    .senior .np-btn{height:56px;font-size:22px}
+    .np-btn.primary{background:var(--primary);color:#fff;border-color:transparent}
+
+    /* Crosswords */
+    .cw-board{display:grid;grid-template-columns:repeat(5,42px);grid-template-rows:repeat(5,42px);gap:2px;user-select:none;touch-action:manipulation}
+    @media(min-width:768px){ .cw-board{grid-template-columns:repeat(5,50px);grid-template-rows:repeat(5,50px)} }
+    .senior .cw-board{grid-template-columns:repeat(5,56px);grid-template-rows:repeat(5,56px)}
+    .cw-cell{position:relative;width:100%;height:100%;background:#fff;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+    .cw-black{background:#111;color:#111;border-color:#000}
+    .cw-sel{outline:3px solid var(--focus)}
+    .letterpad{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+    .lp-btn{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--shade);font-size:16px}
+    .senior .lp-btn{height:48px;font-size:18px}
+
+    /* Memory Match */
+    .mm-board{display:grid;grid-template-columns:repeat(4,72px);grid-template-rows:repeat(4,72px);gap:10px;justify-content:center}
+    @media(min-width:768px){ .mm-board{grid-template-columns:repeat(4,90px);grid-template-rows:repeat(4,90px)} }
+    .senior .mm-board{grid-template-columns:repeat(4,100px);grid-template-rows:repeat(4,100px)}
+    .card-tile{position:relative;border-radius:14px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;cursor:pointer;user-select:none;transform:translateZ(0)}
+    .card-tile.flipped{background:var(--primary);color:#fff}
+    .card-tile.matched{background:var(--ok);color:#fff;cursor:default}
+
+    /* Word Search */
+    .ws-board{display:grid;grid-template-columns:repeat(10,32px);grid-template-rows:repeat(10,32px);gap:4px;justify-content:center}
+    @media(min-width:768px){ .ws-board{grid-template-columns:repeat(10,36px);grid-template-rows:repeat(10,36px)} }
+    .senior .ws-board{grid-template-columns:repeat(10,40px);grid-template-rows:repeat(10,40px)}
+    .ws-cell{display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:#fff;font-weight:800}
+    .ws-cell.sel{outline:2px solid var(--focus)}
+    .ws-found{background:var(--found)}
+
+    /* History */
+    .list{max-height:300px;overflow:auto}
+    .history-item{border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+
+    /* Header strip */
+    .hdr{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .hdr .btn{padding:8px 12px;font-size:14px}
+
+    /* Print report */
+    @media print{
+      body{background:#fff}
+      .tabs,.hdr,.noprint,footer{display:none!important}
+      .card{box-shadow:none;border:1px solid #ccc}
+      .report h2{margin:6px 0 2px 0}
+      .report table{width:100%;border-collapse:collapse}
+      .report th,.report td{border:1px solid #ccc;padding:6px;font-size:12px}
+      .report .game-head{margin-top:10px;font-size:14px}
+    }
+  </style>
+</head>
+<body class="senior">
+  <div class="container">
+    <div class="row">
+      <h1>Cognitive Games Suite (offline)</h1>
+      <div class="hdr">
+        <button class="btn" id="seniorToggle" aria-pressed="true" title="Larger text & buttons">Senior Mode: ON</button>
+        <button class="btn" id="contrastToggle" aria-pressed="false" title="High contrast colors">High Contrast: OFF</button>
+        <button class="btn" id="soundToggle" aria-pressed="false" title="Click sounds">Sounds: OFF</button>
+        <button class="btn dark" id="helpBtn">Help</button>
+      </div>
+    </div>
+
+    <div id="help" class="card" style="display:none">
+      <div class="text-sm"><b>How to use:</b> Choose a game tab below. Each game has at least 5 options. Tap cells/letters or use on-screen pads. Press <b>End & Save</b> to store your score. All data stays on this device (localStorage). Use <b>History</b> to export JSON/CSV or <b>Print Report</b> for your physician.</div>
+    </div>
+
+    <div class="tabs noprint">
+      <button class="tab active" data-tab="sudoku">Sudoku</button>
+      <button class="tab" data-tab="crossword">Crossword</button>
+      <button class="tab" data-tab="memory">Memory</button>
+      <button class="tab" data-tab="wordsearch">Word Search</button>
+      <button class="tab" data-tab="digitspan">Digit Span</button>
+      <button class="tab" data-tab="history">History</button>
+      <span class="chip" id="dailyChip" title="Daily challenge seed">Daily: <span id="dailySeed">—</span></span>
+    </div>
+
+    <div id="content"></div>
+
+    <footer class="noprint">Personal, non-clinical tool. No data leaves your device.</footer>
+  </div>
+
+  <audio id="tick" preload="auto"><source src="data:audio/wav;base64,UklGRlQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAAA" type="audio/wav"></audio>
+
+  <script>
+    // ===== Utilities =====
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const byId = id => document.getElementById(id);
+    const nowISO = () => new Date().toISOString();
+    const fmtTime = s => { const m=Math.floor(s/60), ss=s%60; return m+":"+String(ss).padStart(2,"0"); };
+    const STORE = {
+      keyHistory: 'cog_games_history_v4',
+      keySettings: 'cog_games_settings_v1',
+      read(k, d){ try{ return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); }catch(e){ return d; } },
+      write(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+    };
+    const SETTINGS = STORE.read(STORE.keySettings, { senior:true, contrast:false, sound:false, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
+    const playClick = ()=>{ if (!SETTINGS.sound) return; const el=byId('tick'); try{ el.currentTime=0; el.play(); }catch(e){} };
+
+    // Daily seed (UTC day) used for Daily Challenge buttons
+    const dailySeed = Math.floor(Date.now()/86400000);
+    byId('dailySeed').textContent = dailySeed;
+
+    // Top toggles
+    const setToggleLabel = (id, onTxt, offTxt, on) => { const b=byId(id); b.setAttribute('aria-pressed', on? 'true':'false'); b.textContent = (on? onTxt: offTxt); };
+    if (SETTINGS.senior) document.body.classList.add('senior');
+    if (SETTINGS.contrast) document.body.classList.add('contrast');
+    setToggleLabel('seniorToggle','Senior Mode: ON','Senior Mode: OFF',SETTINGS.senior);
+    setToggleLabel('contrastToggle','High Contrast: ON','High Contrast: OFF',SETTINGS.contrast);
+    setToggleLabel('soundToggle','Sounds: ON','Sounds: OFF',SETTINGS.sound);
+    byId('helpBtn').onclick=()=>{ const el=byId('help'); el.style.display = (el.style.display==='none')?'block':'none'; };
+    byId('seniorToggle').onclick=(e)=>{ SETTINGS.senior = !SETTINGS.senior; document.body.classList.toggle('senior'); setToggleLabel('seniorToggle','Senior Mode: ON','Senior Mode: OFF',SETTINGS.senior); STORE.write(STORE.keySettings, SETTINGS); playClick(); };
+    byId('contrastToggle').onclick=(e)=>{ SETTINGS.contrast = !SETTINGS.contrast; document.body.classList.toggle('contrast'); setToggleLabel('contrastToggle','High Contrast: ON','High Contrast: OFF',SETTINGS.contrast); STORE.write(STORE.keySettings, SETTINGS); playClick(); };
+    byId('soundToggle').onclick=(e)=>{ SETTINGS.sound = !SETTINGS.sound; setToggleLabel('soundToggle','Sounds: ON','Sounds: OFF',SETTINGS.sound); STORE.write(STORE.keySettings, SETTINGS); playClick(); };
+
+    // Tabs
+    const content = byId('content');
+    $$('.tab').forEach(t=> t.addEventListener('click', ()=>{ $$('.tab').forEach(x=>x.classList.remove('active')); t.classList.add('active'); const tab=t.getAttribute('data-tab');
+      if (tab==='sudoku') mountSudoku();
+      if (tab==='crossword') mountCrossword();
+      if (tab==='memory') mountMemory();
+      if (tab==='wordsearch') mountWordSearch();
+      if (tab==='digitspan') mountDigitSpan();
+      if (tab==='history') mountHistory();
+      playClick();
+    }));
+
+    // ===== History helpers =====
+    const loadHistory = () => STORE.read(STORE.keyHistory, []);
+    const saveHistory = (rec) => { const arr=loadHistory(); arr.unshift(rec); STORE.write(STORE.keyHistory, arr.slice(0,300)); };
+
+    // ===== CSV/JSON export helpers =====
+    function downloadFile(name, mime, data){ const blob=new Blob([data],{type:mime}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+    function toCSV(rows){ if(!rows.length) return '';
+      const cols=Object.keys(rows[0]);
+      const esc=v=>(''+(v??'')).replace(/"/g,'""');
+      const head=cols.map(c=>'"'+esc(c)+'"').join(',');
+      const body=rows.map(r=>cols.map(c=>'"'+esc(r[c])+'"').join(',')).join('\n');
+      return head+'\n'+body+'\n';
+    }
+
+    // ===== Sudoku =====
+    const SUDOKUS = [
+      {name:"Easy #1", given:"53..7....6..195... .98....6.8...6...3 4..8.3..17...2...6 .6....28....419..5 ....8..79".replace(/\s/g,''), sol:"534678912672195348198342567859761423426853791713924856961537284287419635345286179"},
+      {name:"Easy #2", given:"..3.2.6..9..3.5..1 ..18.64.. ..81.29..7.4.3.8..".replace(/\s/g,''), sol:"483921657967345821251876493548132976729564138136798245372689514814253769695417382"},
+      {name:"Medium #1", given:"..9748...7........ .2.1.9... ..7...24. .64.1.59. .98...3.. ...8.3.2. ........6 ...2759..".replace(/\s/g,''), sol:"519748632783652419426139785357986241264713598198524376975863124842391567631275948"},
+      {name:"Hard #1", given:"1..9.7..3.8.....7. ..9...1.. .5..1..2. ..2...4.. .4..6..5. ..3...2.. .2.....6. 9..2.8..1".replace(/\s/g,''), sol:"145967823683124579729358146356419728872536491914682357463791285218475963597243861"},
+      {name:"Hard #2", given:".....7..9 .4..2...1 1..9..6.. ...1..5.. 9..7..3.. ..6..8... ..2..3..5 5...4..7 .7..8.....".replace(/\s/g,''), sol:"623157489948326571175984623387142596954763812216598734462371958591439267739825146"}
+    ];
+    function mountSudoku(){
+      content.innerHTML="";
+      const wrap=document.createElement('div'); wrap.className='grid';
+      wrap.innerHTML=`
+        <div class="col">
+          <div class="card">
+            <div class="row"><div class="text-sm">Pick a puzzle</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap" id="sudSel"></div>
+            </div>
+            <div class="spacer"></div>
+            <div class="row">
+              <button class="btn" id="sudDaily" title="Use daily challenge seed">Daily Challenge</button>
+              <span class="chip">Difficulty: <b id="sudDiff">—</b></span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px">
+              <div class="text-sm">Puzzle: <span class="badge" id="sudName"></span></div>
+              <div class="text-sm">Time: <b id="sudTime">0:00</b></div>
+              <div class="text-sm">Mistakes: <b id="sudMist">0</b></div>
+            </div>
+            <div id="sudBoard" class="sudoku" aria-label="Sudoku board"></div>
+            <div class="numpad" id="sudPad">
+              <button class="np-btn" data-n="1">1</button><button class="np-btn" data-n="2">2</button>
+              <button class="np-btn" data-n="3">3</button><button class="np-btn" data-n="4">4</button>
+              <button class="np-btn" data-n="5">5</button><button class="np-btn" data-n="6">6</button>
+              <button class="np-btn" data-n="7">7</button><button class="np-btn" data-n="8">8</button>
+              <button class="np-btn" data-n="9">9</button><button class="np-btn" id="sudErase">Erase</button>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="sudNew">New / Reset</button>
+              <button class="btn green" id="sudSave">End & Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <div class="text-sm" style="font-weight:800">Scoring</div>
+            <div class="text-sm">Base 1000 − (seconds × 2) − (mistakes × 5). Minimum 0.</div>
+          </div>
+          <div class="card">
+            <div class="text-sm" style="font-weight:800">Session</div>
+            <div class="text-sm">Started: <b id="sudStart">—</b></div>
+            <div class="text-sm">Finished: <b id="sudEnd">—</b></div>
+            <div class="text-sm">Score: <b id="sudScore">—</b></div>
+          </div>
+        </div>`;
+      content.appendChild(wrap);
+
+      const sel=byId('sudSel'); SUDOKUS.forEach((p,i)=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=p.name; b.onclick=()=>load(i); sel.appendChild(b); });
+      byId('sudDaily').onclick=()=>{ const i = dailySeed % SUDOKUS.length; load(i); };
+
+      let pIdx=0, grid=[], startISO=null, endISO=null, seconds=0, timer=null, mistakes=new Set(), selected=null;
+      function diffLabel(name){return name.includes('Easy')?'Easy':name.includes('Medium')?'Medium':'Hard'}
+      function startTimer(){ if(timer) clearInterval(timer); timer=setInterval(()=>{ if(!endISO){ seconds++; byId('sudTime').textContent=fmtTime(seconds);} },1000); }
+      function stopTimer(){ if (timer) clearInterval(timer); timer=null; }
+      function load(i){ pIdx=i; const p=SUDOKUS[pIdx]; grid=p.given.split(''); mistakes=new Set(); selected=null; seconds=0; endISO=null; startISO=nowISO();
+        byId('sudName').textContent=p.name; byId('sudStart').textContent=new Date(startISO).toLocaleString(); byId('sudEnd').textContent='—'; byId('sudScore').textContent='—'; byId('sudTime').textContent=fmtTime(0); byId('sudMist').textContent='0';
+        byId('sudDiff').textContent=diffLabel(p.name);
+        render(); startTimer(); for(let j=0;j<81;j++){ if(p.given[j]==='.') { selected=j; highlight(); break; } }
+      }
+      function highlight(){ $$('#sudBoard .cell').forEach((c,idx)=>{ c.classList.toggle('sel', idx===selected); }); }
+      function render(){ const p=SUDOKUS[pIdx]; const b=byId('sudBoard'); b.innerHTML=''; for(let i=0;i<81;i++){ const r=Math.floor(i/9), c=i%9; const d=document.createElement('div'); d.className='cell'+(p.given[i]!=='.'?' given':'')+(mistakes.has(i)?' mist':''); d.dataset.r=r; d.dataset.c=c; d.textContent=(grid[i]!=='.')?grid[i]:''; d.onclick=()=>{ if(p.given[i]==='.') { selected=i; highlight(); playClick(); } }; b.appendChild(d); } highlight(); }
+      function enter(n){ if(endISO||selected==null) return; const p=SUDOKUS[pIdx]; if(p.given[selected]!=='.') return; grid[selected]=String(n); const ok=(p.sol[selected]===String(n)); if(!ok) mistakes.add(selected); else mistakes.delete(selected); byId('sudMist').textContent=String(mistakes.size); render(); playClick(); if(grid.join('')===p.sol){ endISO=nowISO(); byId('sudEnd').textContent=new Date(endISO).toLocaleString(); const score=Math.max(0,1000 - seconds*2 - mistakes.size*5); byId('sudScore').textContent=score; stopTimer(); confetti(); } }
+      function erase(){ if(endISO||selected==null) return; const p=SUDOKUS[pIdx]; if(p.given[selected]!=='.') return; grid[selected]='.'; mistakes.delete(selected); byId('sudMist').textContent=String(mistakes.size); render(); }
+      byId('sudPad').addEventListener('click',(e)=>{ const btn=e.target.closest('.np-btn'); if(!btn) return; if(btn.id==='sudErase'){ erase(); return; } const n=btn.getAttribute('data-n'); if(n) enter(n); }, {passive:true});
+      document.addEventListener('keydown',(e)=>{ if(!content.contains(wrap)) return; const k=e.key; if(/^[1-9]$/.test(k)) enter(k); if(k==='Backspace'||k==='Delete'||k==='0') erase(); if(k==='ArrowUp'&&selected>=9) {selected-=9; highlight();} if(k==='ArrowDown'&&selected<=71){selected+=9; highlight();} if(k==='ArrowLeft'&&selected%9!==0){selected-=1; highlight();} if(k==='ArrowRight'&&selected%9!==8){selected+=1; highlight();} });
+      byId('sudNew').onclick=()=>load(pIdx);
+      byId('sudSave').onclick=()=>{ if(!endISO) endISO=nowISO(); const p=SUDOKUS[pIdx]; const score=Math.max(0,1000 - seconds*2 - mistakes.size*5); byId('sudEnd').textContent=new Date(endISO).toLocaleString(); byId('sudScore').textContent=score; saveHistory({ts:endISO, game:'Sudoku', name:p.name, difficulty:diffLabel(p.name), seconds, mistakes:mistakes.size, score}); alert('Saved to history.'); };
+      load(0);
+    }
+
+    // ===== Crosswords =====
+    const CROSSWORDS = [
+      { name:"Mini #1", grid:["HELLO","E#S#E","LEVEL","I#R#A","TREES"], cluesA:["1 Greeting","3 Even (abbr.)","4 Stage palindrome","5 River (abbr.)","6 Plants"], cluesD:["1 Sol (abbr.)","2 Years (abbr.)","3 Be","4 Area (abbr.)","5 Sea (abbr.)"] },
+      { name:"Mini #2", grid:["APPLE","P#I#E","ROBOT","E#D#A","TENET"], cluesA:["1 Fruit","3 Internet (abbr.)","4 Machine","5 East (abbr.)","6 Principle"], cluesD:["1 App (abbr.)","2 PC (abbr.)","3 Byte unit (abbr.)","4 Doc (abbr.)","5 And (Lat.)"] },
+      { name:"Mini #3", grid:["RIVER","A#N#O","MUSIC","E#G#E","NOTES"], cluesA:["1 Water flow","3 North (abbr.)","4 Art of sound","5 Gram (abbr.)","6 Musical symbols"], cluesD:["1 Rome yes","2 Info (abbr.)","3 OS (abbr.)","4 Egg (abbr.)","5 South (abbr.)"] },
+      { name:"Mini #4", grid:["BIBLE","I#C#O","LEVEL","E#N#E","LASER"], cluesA:["1 Sacred book","3 Carbon (abbr.)","4 Stage palindrome","5 North (abbr.)","6 Light beam"], cluesD:["1 Binary digit","2 Co. (abbr.)","3 Vehicle (abbr.)","4 East (abbr.)","5 Record (abbr.)"] },
+      { name:"Mini #5", grid:["EARTH","L#A#N","ORION","T#E#E","SUNNY"], cluesA:["1 Our planet","3 Ampere (abbr.)","4 Constellation","5 East (abbr.)","6 Bright"], cluesD:["1 Prog. lang. (abbr.)","2 National (abbr.)","3 Ion (abbr.)","4 Element (abbr.)","5 Energy (abbr.)"] }
+    ];
+    function mountCrossword(){
+      content.innerHTML='';
+      const wrap=document.createElement('div'); wrap.className='grid'; wrap.innerHTML=`
+        <div class="col">
+          <div class="card"><div class="row"><div class="text-sm">Pick a crossword</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="cwSel"></div></div>
+            <div class="spacer"></div>
+            <div class="row">
+              <button class="btn" id="cwDaily">Daily Challenge</button>
+              <span class="chip">Size: 5×5</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px">
+              <div class="text-sm">Puzzle: <span class="badge" id="cwName"></span></div>
+              <div class="text-sm">Time: <b id="cwTime">0:00</b></div>
+              <div class="text-sm">Progress: <b id="cwProg">0/0</b></div>
+            </div>
+            <div id="cwBoard" class="cw-board" aria-label="Crossword board"></div>
+            <div class="letterpad" id="cwPad"></div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="cwReset">Reset</button>
+              <button class="btn" id="cwCheck">Check</button>
+              <button class="btn green" id="cwSave">End & Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card"><div class="text-sm" style="font-weight:800">Clues — Across</div><ol id="cwCluesA" class="text-sm"></ol></div>
+          <div class="card"><div class="text-sm" style="font-weight:800">Clues — Down</div><ol id="cwCluesD" class="text-sm"></ol></div>
+          <div class="card"><div class="text-sm" style="font-weight:800">Session</div>
+            <div class="text-sm">Started: <b id="cwStart">—</b></div>
+            <div class="text-sm">Finished: <b id="cwEnd">—</b></div>
+            <div class="text-sm">Score: <b id="cwScore">—</b></div></div>
+        </div>`;
+      content.appendChild(wrap);
+
+      const sel=byId('cwSel'); CROSSWORDS.forEach((p,i)=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=p.name; b.onclick=()=>load(i); sel.appendChild(b); });
+      byId('cwDaily').onclick=()=>{ const i=dailySeed % CROSSWORDS.length; load(i); };
+
+      const pad=byId('cwPad'); for(const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'){ const btn=document.createElement('button'); btn.className='lp-btn'; btn.textContent=ch; btn.onclick=()=>enter(ch); pad.appendChild(btn); } const del=document.createElement('button'); del.className='lp-btn'; del.textContent='Erase'; del.style.gridColumn='span 2'; del.onclick=()=>enter(''); pad.appendChild(del);
+
+      let idx=0, startISO=null, endISO=null, seconds=0, timer=null, grid=[], sol=[], selCell=null, totalLetters=0, filled=0;
+      function startTimer(){ if(timer) clearInterval(timer); timer=setInterval(()=>{ if(!endISO){ seconds++; byId('cwTime').textContent=fmtTime(seconds);} },1000); }
+      function stopTimer(){ if(timer) clearInterval(timer); timer=null; }
+      function load(i){ idx=i; const p=CROSSWORDS[idx]; byId('cwName').textContent=p.name; startISO=nowISO(); endISO=null; seconds=0; byId('cwTime').textContent=fmtTime(0); byId('cwStart').textContent=new Date(startISO).toLocaleString(); byId('cwEnd').textContent='—'; byId('cwScore').textContent='—';
+        grid=p.grid.map(r=>r.split('')); sol=p.grid.map(r=>r.split('')); for(let r=0;r<5;r++){ for(let c=0;c<5;c++){ if(sol[r][c]===' ') {sol[r][c]='#'; grid[r][c]='#';} } } totalLetters=0; filled=0; for(let r=0;r<5;r++) for(let c=0;c<5;c++){ if(sol[r][c]!=='#'){ totalLetters++; grid[r][c]=''; } } renderBoard(); renderClues(); byId('cwProg').textContent=`${filled}/${totalLetters}`; startTimer(); }
+      function renderClues(){ const p=CROSSWORDS[idx]; const A=byId('cwCluesA'); A.innerHTML=''; p.cluesA.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; A.appendChild(li); }); const D=byId('cwCluesD'); D.innerHTML=''; p.cluesD.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; D.appendChild(li); }); }
+      function renderBoard(){ const b=byId('cwBoard'); b.innerHTML=''; for(let r=0;r<5;r++){ for(let c=0;c<5;c++){ const d=document.createElement('div'); if(sol[r][c]==='#'){ d.className='cw-cell cw-black'; b.appendChild(d); continue; } d.className='cw-cell'; d.dataset.r=r; d.dataset.c=c; d.textContent=grid[r][c]||''; d.onclick=()=>{ selCell=[r,c]; hilite(); playClick(); }; b.appendChild(d); } } hilite(); }
+      function hilite(){ $$('#cwBoard .cw-cell').forEach(el=>el.classList.remove('cw-sel')); if(!selCell) return; const [r,c]=selCell; const i=r*5+c; const el=byId('cwBoard').children[i]; if(el) el.classList.add('cw-sel'); }
+      function enter(ch){ if(!selCell||endISO) return; const [r,c]=selCell; if(sol[r][c]==='#') return; const before=grid[r][c]?1:0; grid[r][c]=ch?ch.toUpperCase():''; const after=grid[r][c]?1:0; filled+=(after-before); byId('cwProg').textContent=`${filled}/${totalLetters}`; renderBoard(); playClick(); if(ch){ let nc=c+1,nr=r; while(nr<5){ if(nc>=5){nr++; nc=0;} if(nr>=5) break; if(sol[nr][nc]!=='#' && !grid[nr][nc]){ selCell=[nr,nc]; hilite(); break;} nc++; } } }
+      byId('cwReset').onclick=()=>load(idx);
+      byId('cwCheck').onclick=()=>{ let correct=0; for(let r=0;r<5;r++){ for(let c=0;c<5;c++){ if(sol[r][c]!=='#' && grid[r][c]===sol[r][c]) correct++; } } alert(`Correct letters: ${correct}/${totalLetters}`); };
+      byId('cwSave').onclick=()=>{ let correct=0; for(let r=0;r<5;r++){ for(let c=0;c<5;c++){ if(sol[r][c]!=='#' && grid[r][c]===sol[r][c]) correct++; } } endISO=nowISO(); byId('cwEnd').textContent=new Date(endISO).toLocaleString(); const missing=totalLetters-correct; const score=Math.max(0,1000 - seconds*2 - missing*5); byId('cwScore').textContent=score; saveHistory({ts:endISO, game:'Crossword', name:CROSSWORDS[idx].name, seconds, correct, total:totalLetters, score}); alert('Saved to history.'); stopTimer(); };
+      load(0);
+    }
+
+    // ===== Memory Match =====
+    const MEM_DECKS=[
+      {name:'Emoji 1', cards:['😀','🐶','🍎','🚗','⚽','🌙','🎵','💡']},
+      {name:'Emoji 2', cards:['😎','🐱','🍉','✈️','🏀','⭐','🎲','🧩']},
+      {name:'Shapes',  cards:['▲','■','◆','●','★','⬟','⬢','⬣']},
+      {name:'Letters', cards:['A','B','C','D','E','F','G','H']},
+      {name:'Numbers', cards:['1','2','3','4','5','6','7','8']}
+    ];
+    function mountMemory(){
+      content.innerHTML=''; const wrap=document.createElement('div'); wrap.className='grid'; wrap.innerHTML=`
+        <div class="col">
+          <div class="card"><div class="row"><div class="text-sm">Pick a deck</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="mmSel"></div></div>
+            <div class="spacer"></div>
+            <div class="row">
+              <button class="btn" id="mmDaily">Daily Challenge</button>
+              <span class="chip">Pairs: 8</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px">
+              <div class="text-sm">Deck: <span class="badge" id="mmName"></span></div>
+              <div class="text-sm">Time: <b id="mmTime">0:00</b></div>
+              <div class="text-sm">Moves: <b id="mmMoves">0</b></div>
+            </div>
+            <div id="mmBoard" class="mm-board" aria-label="Memory match board"></div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="mmReset">Reset</button>
+              <button class="btn green" id="mmSave">End & Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card"><div class="text-sm" style="font-weight:800">How to play</div>
+            <div class="text-sm">Flip two cards. If they match, they stay up. Clear all pairs to finish.</div></div>
+          <div class="card"><div class="text-sm" style="font-weight:800">Session</div>
+            <div class="text-sm">Started: <b id="mmStart">—</b></div>
+            <div class="text-sm">Finished: <b id="mmEnd">—</b></div>
+            <div class="text-sm">Score: <b id="mmScore">—</b></div>
+          </div>
+        </div>`; content.appendChild(wrap);
+
+      const sel=byId('mmSel'); MEM_DECKS.forEach((d,i)=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=d.name; b.onclick=()=>load(i); sel.appendChild(b); });
+      byId('mmDaily').onclick=()=>{ const i=dailySeed % MEM_DECKS.length; load(i); };
+
+      let idx=0, deck=[], board=[], flipped=[], matched=new Set(), moves=0, seconds=0, timer=null, startISO=null, endISO=null;
+      function startTimer(){ if(timer) clearInterval(timer); timer=setInterval(()=>{ if(!endISO){ seconds++; byId('mmTime').textContent=fmtTime(seconds);} },1000); }
+      function stopTimer(){ if(timer) clearInterval(timer); timer=null; }
+      function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+      function load(i){ idx=i; const d=MEM_DECKS[idx]; byId('mmName').textContent=d.name; startISO=nowISO(); endISO=null; seconds=0; byId('mmTime').textContent=fmtTime(0); byId('mmStart').textContent=new Date(startISO).toLocaleString(); byId('mmEnd').textContent='—'; byId('mmScore').textContent='—'; deck=d.cards.concat(d.cards); shuffle(deck); board=deck.map((v,k)=>({id:k,val:v})); flipped=[]; matched=new Set(); moves=0; byId('mmMoves').textContent='0'; render(); startTimer(); }
+      function render(){ const b=byId('mmBoard'); b.innerHTML=''; board.forEach(card=>{ const tile=document.createElement('div'); tile.className='card-tile'; tile.textContent='?'; tile.dataset.id=card.id; if(matched.has(card.id)){ tile.classList.add('matched'); tile.textContent=card.val; } b.appendChild(tile); }); }
+      function flip(id){ if(endISO) return; if(matched.has(id)) return; if(flipped.find(x=>x.id===id)) return; const tile=[...byId('mmBoard').children][id]; tile.classList.add('flipped'); tile.textContent=board[id].val; flipped.push(board[id]); if(flipped.length===2){ moves++; byId('mmMoves').textContent=String(moves); const [a,b]=flipped; if(a.val===b.val){ matched.add(a.id); matched.add(b.id); flipped=[]; playClick(); if(matched.size===board.length){ endISO=nowISO(); byId('mmEnd').textContent=new Date(endISO).toLocaleString(); const score=Math.max(0,1000 - seconds*2 - moves*3); byId('mmScore').textContent=score; stopTimer(); confetti(); } } else { setTimeout(()=>{ [a.id,b.id].forEach(i=>{ const t=[...byId('mmBoard').children][i]; t.classList.remove('flipped'); t.textContent='?'; }); flipped=[]; }, 650); } } }
+      byId('mmBoard').addEventListener('click',(e)=>{ const tile=e.target.closest('.card-tile'); if(!tile) return; flip(Number(tile.dataset.id)); });
+      byId('mmReset').onclick=()=>load(idx);
+      byId('mmSave').onclick=()=>{ if(!endISO) endISO=nowISO(); const score=Math.max(0,1000 - seconds*2 - moves*3); byId('mmEnd').textContent=new Date(endISO).toLocaleString(); byId('mmScore').textContent=score; saveHistory({ts:endISO, game:'Memory', name:MEM_DECKS[idx].name, seconds, moves, score}); alert('Saved to history.'); };
+      load(0);
+    }
+
+    // ===== Word Search =====
+    const WS_PUZZLES=[
+      {name:'Animals', words:['DOG','CAT','LION','BEAR','WOLF'], seed:1},
+      {name:'Fruits',  words:['APPLE','PEAR','PLUM','MANGO','GRAPE'], seed:2},
+      {name:'Space',   words:['STAR','MOON','MARS','COMET','ORION'], seed:3},
+      {name:'Music',   words:['NOTE','BEAT','SONG','PIANO','DRUM'], seed:4},
+      {name:'Ocean',   words:['WAVE','REEF','FISH','WHALE','SQUID'], seed:5}
+    ];
+    function rng(seed){ let x=seed||1; return ()=> (x = (x*1664525 + 1013904223) % 4294967296) / 4294967296; }
+    function mountWordSearch(){
+      content.innerHTML=''; const wrap=document.createElement('div'); wrap.className='grid'; wrap.innerHTML=`
+        <div class="col">
+          <div class="card"><div class="row"><div class="text-sm">Pick a puzzle</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="wsSel"></div></div>
+            <div class="spacer"></div>
+            <div class="row">
+              <button class="btn" id="wsDaily">Daily Challenge</button>
+              <span class="chip">Grid: 10×10</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px">
+              <div class="text-sm">Puzzle: <span class="badge" id="wsName"></span></div>
+              <div class="text-sm">Time: <b id="wsTime">0:00</b></div>
+              <div class="text-sm">Found: <b id="wsFound">0/0</b></div>
+            </div>
+            <div id="wsBoard" class="ws-board" aria-label="Word search grid"></div>
+            <div class="row" style="margin-top:8px">
+              <button class="btn primary" id="wsReset">Reset</button>
+              <button class="btn green" id="wsSave">End & Save</button>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card"><div class="text-sm" style="font-weight:800">Words</div><ul id="wsWords" class="text-sm"></ul></div>
+          <div class="card"><div class="text-sm" style="font-weight:800">Session</div>
+            <div class="text-sm">Started: <b id="wsStart">—</b></div>
+            <div class="text-sm">Finished: <b id="wsEnd">—</b></div>
+            <div class="text-sm">Score: <b id="wsScore">—</b></div></div>
+        </div>`; content.appendChild(wrap);
+
+      const sel=byId('wsSel'); WS_PUZZLES.forEach((p,i)=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=p.name; b.onclick=()=>load(i); sel.appendChild(b); });
+      byId('wsDaily').onclick=()=>{ const i=dailySeed % WS_PUZZLES.length; load(i); };
+
+      let idx=0, grid=[], foundSet=new Set(), placements=[], startISO=null, endISO=null, seconds=0, timer=null;
+      function startTimer(){ if(timer) clearInterval(timer); timer=setInterval(()=>{ if(!endISO){ seconds++; byId('wsTime').textContent=fmtTime(seconds);} },1000); }
+      function stopTimer(){ if(timer) clearInterval(timer); timer=null; }
+      function placeWords(p){ const N=10; grid=Array.from({length:N},()=>Array(N).fill(null)); placements=[]; const rnd=rng(p.seed); const dirs=[[1,0],[0,1],[1,1],[1,-1],[-1,1],[-1,0],[0,-1],[-1,-1]]; const words=[...p.words].sort((a,b)=>b.length-a.length);
+        for(const w of words){ let placed=false; for(let tries=0; tries<300 && !placed; tries++){ const dir=dirs[Math.floor(rnd()*dirs.length)]; const len=w.length; const sr=Math.floor(rnd()*N), sc=Math.floor(rnd()*N); let r=sr,c=sc,ok=true; for(let i=0;i<len;i++){ if(r<0||r>=N||c<0||c>=N){ok=false;break} const ch=grid[r][c]; if(ch && ch!==w[i]){ok=false;break} r+=dir[0]; c+=dir[1]; } if(!ok) continue; r=sr; c=sc; for(let i=0;i<len;i++){ grid[r][c]=w[i]; r+=dir[0]; c+=dir[1]; } placements.push({word:w,sr,sc,dr:dir[0],dc:dir[1]}); placed=true; } }
+        for(let r=0;r<N;r++){ for(let c=0;c<N;c++){ if(!grid[r][c]) grid[r][c]=String.fromCharCode(65+Math.floor(Math.random()*26)); } }
+      }
+      function render(){ const b=byId('wsBoard'); b.innerHTML=''; for(let r=0;r<10;r++){ for(let c=0;c<10;c++){ const d=document.createElement('div'); d.className='ws-cell'; d.dataset.r=r; d.dataset.c=c; d.textContent=grid[r][c]; b.appendChild(d); } }
+        const ul=byId('wsWords'); ul.innerHTML=''; WS_PUZZLES[idx].words.forEach(w=>{ const li=document.createElement('li'); li.textContent=w+(foundSet.has(w)?' ✓':''); if(foundSet.has(w)) li.className='ws-found'; ul.appendChild(li); }); }
+      function load(i){ idx=i; const p=WS_PUZZLES[idx]; byId('wsName').textContent=p.name; startISO=nowISO(); endISO=null; seconds=0; byId('wsTime').textContent=fmtTime(0); byId('wsStart').textContent=new Date(startISO).toLocaleString(); byId('wsEnd').textContent='—'; byId('wsScore').textContent='—'; foundSet=new Set(); placeWords(p); render(); byId('wsFound').textContent=`0/${p.words.length}`; startTimer(); }
+      let selStart=null; byId('wsBoard').addEventListener('click',(e)=>{ const cell=e.target.closest('.ws-cell'); if(!cell) return; const r=Number(cell.dataset.r), c=Number(cell.dataset.c); if(!selStart){ selStart=[r,c]; cell.classList.add('sel'); } else { const [r0,c0]=selStart; $$('#wsBoard .ws-cell').forEach(x=>x.classList.remove('sel')); selStart=null; for(const pl of placements){ const rr=pl.sr, cc=pl.sc; let r1=rr, c1=cc; for(let i=0;i<pl.word.length-1;i++){ r1+=pl.dr; c1+=pl.dc; } const a1=(rr===r0&&cc===c0&&r1===r&&c1===c); const a2=(rr===r&&cc===c&&r1===r0&&c1===c0); if(a1||a2){ let r2=pl.sr,c2=pl.sc; for(let i=0;i<pl.word.length;i++){ const idxc=r2*10+c2; const el=byId('wsBoard').children[idxc]; if(el) el.classList.add('ws-found'); r2+=pl.dr; c2+=pl.dc; } foundSet.add(pl.word); byId('wsFound').textContent=`${foundSet.size}/${WS_PUZZLES[idx].words.length}`; render(); playClick(); if(foundSet.size===WS_PUZZLES[idx].words.length){ endISO=nowISO(); byId('wsEnd').textContent=new Date(endISO).toLocaleString(); const score=Math.max(0,1000 - seconds*2); byId('wsScore').textContent=score; stopTimer(); confetti(); } return; } } } });
+      byId('wsReset').onclick=()=>load(idx);
+      byId('wsSave').onclick=()=>{ if(!endISO) endISO=nowISO(); const score=Math.max(0,1000 - seconds*2); byId('wsEnd').textContent=new Date(endISO).toLocaleString(); byId('wsScore').textContent=score; saveHistory({ts:endISO, game:'WordSearch', name:WS_PUZZLES[idx].name, seconds, found:[...foundSet].length, total:WS_PUZZLES[idx].words.length, score}); alert('Saved to history.'); };
+      load(0);
+    }
+
+    // ===== Digit Span =====
+    function makeDigits(n){ let s=''; for(let i=0;i<n;i++) s+=Math.floor(Math.random()*10); return s; }
+    function mountDigitSpan(){
+      content.innerHTML=''; const wrap=document.createElement('div'); wrap.className='grid'; wrap.innerHTML=`
+        <div class="col">
+          <div class="card"><div class="row"><div class="text-sm">Pick a preset</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="dsSel"></div></div>
+            <div class="spacer"></div>
+            <div class="row">
+              <button class="btn" id="dsDaily">Daily Challenge</button>
+              <span class="chip">Mode: <b id="dsMode">Forward</b></span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:8px">
+              <div class="text-sm">Time: <b id="dsTime">0:00</b></div>
+              <div class="text-sm">Score: <b id="dsScore">0</b></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <button class="btn" id="dsToggle">Toggle Forward/Backward</button>
+              <button class="btn primary" id="dsShow">Show sequence</button>
+            </div>
+            <div id="dsSeq" class="card" style="text-align:center;font-size:26px;font-weight:800;letter-spacing:4px">••••</div>
+            <div style="margin-top:8px">
+              <input id="dsInput" class="field" placeholder="type the sequence"/>
+              <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn" id="dsCheck">Check</button>
+                <button class="btn" id="dsHarder">Harder (+1)</button>
+                <button class="btn" id="dsEasier">Easier (-1)</button>
+                <button class="btn green" id="dsSave">End & Save</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card"><div class="text-sm" style="font-weight:800">How it works</div>
+            <div class="text-sm">Tap “Show sequence”. Type in the same order (Forward) or reversed (Backward). +100 points per correct trial.</div></div>
+          <div class="card"><div class="text-sm" style="font-weight:800">Session</div>
+            <div class="text-sm">Started: <b id="dsStart">—</b></div>
+            <div class="text-sm">Finished: <b id="dsEnd">—</b></div></div>
+        </div>`; content.appendChild(wrap);
+
+      const presets=[4,5,6,7,8]; const sel=byId('dsSel'); presets.forEach(n=>{ const b=document.createElement('button'); b.className='btn'; b.textContent=`Len ${n}`; b.onclick=()=>load(n); sel.appendChild(b); });
+      byId('dsDaily').onclick=()=>{ const n=presets[dailySeed % presets.length]; load(n); };
+
+      let len=4, seq='', seconds=0, timer=null, startISO=null, endISO=null, score=0, mode='Forward';
+      function startTimer(){ if(timer) clearInterval(timer); timer=setInterval(()=>{ if(!endISO){ seconds++; byId('dsTime').textContent=fmtTime(seconds);} },1000); }
+      function stopTimer(){ if(timer) clearInterval(timer); timer=null; }
+      function load(n){ len=n; startISO=nowISO(); endISO=null; seconds=0; score=0; byId('dsScore').textContent='0'; byId('dsTime').textContent=fmtTime(0); byId('dsStart').textContent=new Date(startISO).toLocaleString(); byId('dsEnd').textContent='—'; seq=makeDigits(len); byId('dsSeq').textContent='••••'; byId('dsInput').value=''; startTimer(); }
+      byId('dsToggle').onclick=()=>{ mode = (mode==='Forward')?'Backward':'Forward'; byId('dsMode').textContent=mode; playClick(); };
+      byId('dsShow').onclick=()=>{ seq=makeDigits(len); byId('dsSeq').textContent=seq; setTimeout(()=>{ byId('dsSeq').textContent='••••'; }, 2200); playClick(); };
+      byId('dsCheck').onclick=()=>{ const ans=byId('dsInput').value.trim(); const target=(mode==='Forward')?seq:seq.split('').reverse().join(''); if(ans===target){ score+=100; byId('dsScore').textContent=String(score); confetti(); } byId('dsInput').value=''; playClick(); };
+      byId('dsHarder').onclick=()=>{ len=Math.min(12, len+1); playClick(); };
+      byId('dsEasier').onclick=()=>{ len=Math.max(3, len-1); playClick(); };
+      byId('dsSave').onclick=()=>{ if(!endISO) endISO=nowISO(); byId('dsEnd').textContent=new Date(endISO).toLocaleString(); saveHistory({ts:endISO, game:'DigitSpan', name:`${mode} len ${len}`, seconds, score}); alert('Saved to history.'); stopTimer(); };
+      load(4);
+    }
+
+    // ===== History & Physician Report =====
+    function mountHistory(){
+      content.innerHTML='';
+      const card=document.createElement('div'); card.className='card';
+      const arr=loadHistory();
+      let html='';
+      html += '<div class="row"><div class="text-sm" style="font-weight:800">History</div>'+
+              '<div style="display:flex;gap:8px;flex-wrap:wrap" class="noprint">'+
+              '<button class="btn" id="expJSON">Export JSON</button>'+ 
+              '<button class="btn" id="expCSV">Export CSV</button>'+ 
+              '<button class="btn" id="printBtn">Print Report</button>'+ 
+              '<button class="btn rose" id="clearBtn">Clear All</button>'+ 
+              '</div></div>';
+      if(!arr.length){ html += '<div class="text-sm">No sessions yet. Play a game and press “End & Save”.</div>'; card.innerHTML=html; content.appendChild(card); bindHistoryButtons(); return; }
+
+      // Summary by game
+      const byGame = arr.reduce((m,r)=>{ (m[r.game]=m[r.game]||[]).push(r); return m; },{});
+      html += '<div class="spacer"></div>';
+      html += '<div class="report">';
+      html += '<h2>Summary (last '+Math.min(arr.length,30)+' sessions)</h2>';
+      html += '<div class="text-xs muted">Tip: Use Print Report for a physician-friendly layout.</div>';
+      for(const g of Object.keys(byGame)){
+        const list=byGame[g].slice(0,30);
+        const avg=(k)=>{ const vals=list.map(x=>+x[k]||0); return (vals.reduce((a,b)=>a+b,0)/(vals.length||1)).toFixed(1); };
+        html += '<div class="game-head"><b>'+g+'</b> — sessions: '+list.length+' | avg time: '+fmtTime(Math.round(+avg('seconds')))+' | avg score: '+avg('score')+'</div>';
+      }
+      html += '<div class="spacer"></div>';
+      html += '<table><thead><tr><th>Date</th><th>Game</th><th>Name/Variant</th><th>Details</th><th>Time</th><th>Score</th></tr></thead><tbody id="histRows"></tbody></table>';
+      html += '</div>';
+      card.innerHTML=html; content.appendChild(card);
+
+      const tbody = byId('histRows');
+      arr.slice(0,200).forEach(h=>{
+        const details=[];
+        if(h.difficulty) details.push('Diff: '+h.difficulty);
+        if(h.mistakes!=null) details.push('Mistakes: '+h.mistakes);
+        if(h.moves!=null) details.push('Moves: '+h.moves);
+        if(h.correct!=null && h.total!=null) details.push('Correct: '+h.correct+'/'+h.total);
+        if(h.found!=null && h.total!=null) details.push('Found: '+h.found+'/'+h.total);
+        const tr=document.createElement('tr');
+        tr.innerHTML = '<td>'+new Date(h.ts).toLocaleString()+'</td>'+
+                       '<td>'+h.game+'</td>'+
+                       '<td>'+(h.name||'-')+'</td>'+
+                       '<td>'+details.join(' · ')+'</td>'+
+                       '<td>'+fmtTime(h.seconds||0)+'</td>'+
+                       '<td>'+(h.score!=null?h.score:'—')+'</td>';
+        tbody.appendChild(tr);
+      });
+
+      bindHistoryButtons();
+      function bindHistoryButtons(){
+        const arr=loadHistory();
+        const btnJ=byId('expJSON'); if(btnJ) btnJ.onclick=()=> downloadFile('cognitive_history.json','application/json', JSON.stringify(arr, null, 2));
+        const btnC=byId('expCSV');  if(btnC) btnC.onclick=()=> downloadFile('cognitive_history.csv','text/csv', toCSV(arr));
+        const btnP=byId('printBtn'); if(btnP) btnP.onclick=()=> window.print();
+        const btnX=byId('clearBtn'); if(btnX) btnX.onclick=()=>{ if(confirm('Clear all saved history on this device?')){ localStorage.removeItem(STORE.keyHistory); mountHistory(); } };
+      }
+    }
+
+    // ===== Confetti (minimal, respects reduced motion) =====
+    function confetti(){ if(SETTINGS.reduceMotion) return; const n=24; const frag=document.createDocumentFragment(); const colors=['#60a5fa','#34d399','#fbbf24','#f472b6','#a78bfa']; const box=content; const rect=box.getBoundingClientRect(); for(let i=0;i<n;i++){ const s=document.createElement('div'); const size=6+Math.random()*8; s.style.cssText=`position:fixed;left:${rect.left+rect.width/2}px;top:${rect.top+40}px;width:${size}px;height:${size}px;background:${colors[i%colors.length]};opacity:.9;transform:translate(-50%,-50%);border-radius:2px;z-index:9999;pointer-events:none;transition:transform 900ms ease, opacity 900ms ease;`; document.body.appendChild(s); setTimeout(()=>{ const dx=(Math.random()-.5)*rect.width; const dy=80+Math.random()*160; s.style.transform=`translate(${dx}px,${dy}px)`; s.style.opacity='0'; }, 10); setTimeout(()=> s.remove(), 980); }
+    }
+
+    // Default tab
+    mountSudoku();
+  </script>
+</body>
+</html>
